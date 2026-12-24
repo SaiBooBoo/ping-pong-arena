@@ -1,0 +1,73 @@
+
+<main class="dashboard">
+  <nav class="navbar">
+    <a class="brand" routerLink="/">
+      <span class="brand-icon">P</span>
+      PING PONG ARENA
+    </a>
+
+    <div class="nav-links">
+      <a routerLink="/">Home</a>
+      <a routerLink="/leaderboard">Leaderboard</a>
+      <a routerLink="/profile">Profile</a>
+    </div>
+
+    <button class="profile-button">Guest Player</button>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-content">
+      <span class="eyebrow">THE COMPETITION STARTS HERE</span>
+
+      <h1>
+        READY TO<br />
+        <span>DOMINATE?</span>
+      </h1>
+
+      <p>
+        Challenge players, improve your skills,
+        and climb the competitive rankings.
+      </p>
+
+      <button class="play-button" routerLink="/game">
+        PLAY NOW <span>→</span>
+      </button>
+    </div>
+
+    <div class="hero-visual">
+      <div class="ball"></div>
+      <div class="paddle paddle-left"></div>
+      <div class="paddle paddle-right"></div>
+      <div class="center-line"></div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <article class="stat-card">
+      <span>YOUR RATING</span>
+      <h2>1200</h2>
+      <small>Unranked</small>
+    </article>
+
+    <article class="stat-card">
+      <span>MATCHES PLAYED</span>
+      <h2>0</h2>
+      <small>Start your journey</small>
+    </article>
+
+    <article class="stat-card">
+      <span>WIN RATE</span>
+      <h2>--</h2>
+      <small>No matches yet</small>
+    </article>
+  </section>
+
+  <section class="leaderboard-preview">
+    <div>
+      <span class="eyebrow">THE BEST PLAYERS</span>
+      <h2>TOP PLAYERS</h2>
+    </div>
+
+    <a routerLink="/leaderboard">View leaderboard →</a>
+  </section>
+</main>
