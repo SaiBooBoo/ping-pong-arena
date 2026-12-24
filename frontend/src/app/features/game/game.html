@@ -1,0 +1,148 @@
+
+<div class="game-container">
+
+  <header class="game-header">
+    <a routerLink="/">
+      <span>←</span> Back to Arena
+    </a>
+
+    <h1>PING PONG ARENA</h1>
+
+    <span class="status">
+      <span class="status-dot"></span>
+      LOCAL MATCH
+    </span>
+  </header>
+
+  <section class="scoreboard">
+    <div class="player">
+      <span>PLAYER 2</span>
+      <strong>{{ opponentScore }}</strong>
+      <small>← / →</small>
+    </div>
+
+    <div class="versus">VS</div>
+
+    <div class="player">
+      <span>PLAYER 1</span>
+      <strong>{{ playerScore }}</strong>
+      <small>A / D</small>
+    </div>
+  </section>
+
+  <div class="score-target">
+    FIRST TO {{ winningScore }} POINTS
+  </div>
+
+  <section class="game-board">
+
+    <div class="player-label top">PLAYER 2</div>
+
+    <canvas
+      #gameCanvas
+      width="500"
+      height="600">
+    </canvas>
+
+    <div class="player-label bottom">PLAYER 1</div>
+
+    <!-- Game state overlay -->
+    @if (status !== 'PLAYING') {
+      <div class="game-overlay">
+
+        @if (status === 'READY') {
+          <div class="overlay-content">
+            <span class="overlay-icon">🏓</span>
+            <h2>READY?</h2>
+            <p>Prepare for the next point.</p>
+          </div>
+        }
+
+        @if (status === 'PAUSED') {
+          <div class="overlay-content">
+            <span class="overlay-icon">Ⅱ</span>
+            <h2>GAME PAUSED</h2>
+            <p>Take your time. Resume when ready.</p>
+          </div>
+        }
+
+        @if (status === 'FINISHED') {
+          <div class="overlay-content result-content">
+
+            <span class="overlay-icon">
+              {{ winner === 'player' ? '🏆' : '🏓' }}
+            </span>
+
+            <h2>
+              {{ winner === 'player' ? 'YOU WIN!' : 'YOU LOSE!' }}
+            </h2>
+
+            <p>
+              {{ winner === 'player'
+                ? 'Congratulations! You won the match.'
+                : 'Better luck next time. Keep practicing!'
+              }}
+            </p>
+
+            <div class="final-score">
+              <div>
+                <strong>{{ opponentScore }}</strong>
+                <small>PLAYER 2</small>
+              </div>
+
+              <span>:</span>
+
+              <div>
+                <strong>{{ playerScore }}</strong>
+                <small>PLAYER 1</small>
+              </div>
+            </div>
+
+          </div>
+        }
+
+      </div>
+    }
+  </section>
+
+  <div class="game-controls">
+
+    <button
+      class="control-button primary"
+      (click)="toggleGame()">
+
+      @if (status === 'PLAYING') {
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" rx="1"/>
+          <rect x="14" y="4" width="4" height="16" rx="1"/>
+        </svg>
+      } @else {
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 4.5L19 12 7 19.5V4.5Z"/>
+        </svg>
+      }
+
+      {{ buttonLabel }}
+    </button>
+
+    <button
+      class="control-button secondary"
+      (click)="restartGame()">
+
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+        <path d="M3 3v5h5"/>
+      </svg>
+
+      RESTART
+    </button>
+
+  </div>
+
+  <p class="instructions">
+    PLAYER 2: LEFT / RIGHT
+    <span>•</span>
+    PLAYER 1: A / D
+  </p>
+
+</div>
