@@ -1,11 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import {
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DEFAULT_DATA_PATH = fileURLToPath(
   new URL('./data/arena.json', import.meta.url),
+);
+const DEFAULT_FRONTEND_PATH = fileURLToPath(
+  new URL('../frontend/dist/ping-pong-arena/browser', import.meta.url),
 );
 const MAX_BODY_BYTES = 16_384;
 
@@ -89,8 +98,23 @@ function sendJson(response, statusCode, body) {
   response.end(JSON.stringify(body));
 }
 
-export function createArenaServer({ dataPath = DEFAULT_DATA_PATH } = {}) {
+const CONTENT_TYPES = {
+  '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.ico': 'image/x-icon',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
+
+export function createArenaServer({
+  dataPath = DEFAULT_DATA_PATH,
+  frontendPath = DEFAULT_FRONTEND_PATH,
+} = {}) {
   const resolvedDataPath = resolve(dataPath);
+  const resolvedFrontendPath = resolve(frontendPath);
 
   return createServer(async (request, response) => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
@@ -176,6 +200,49 @@ export function createArenaServer({ dataPath = DEFAULT_DATA_PATH } = {}) {
         return;
       }
 
+      if (
+        (request.method === 'GET' || request.method === 'HEAD') &&
+        statSync(resolvedFrontendPath, { throwIfNoEntry: false })?.isDirectory()
+      ) {
+        let decodedPath;
+        try {
+          decodedPath = decodeURIComponent(path);
+        } catch {
+          sendJson(response, 400, { error: 'Invalid request path' });
+          return;
+        }
+
+        const requestedPath = resolve(resolvedFrontendPath, `.${decodedPath}`);
+        if (
+          requestedPath.startsWith(`${resolvedFrontendPath}${sep}`) ||
+          requestedPath === resolvedFrontendPath
+        ) {
+          let filePath = requestedPath;
+          try {
+            if (statSync(filePath).isDirectory()) {
+              filePath = resolve(filePath, 'index.html');
+            }
+          } catch {
+            filePath = resolve(resolvedFrontendPath, 'index.html');
+          }
+
+          try {
+            if (statSync(filePath).isFile()) {
+              const contents = readFileSync(filePath);
+              const extension = filePath.slice(filePath.lastIndexOf('.'));
+              response.writeHead(200, {
+                'content-type':
+                  CONTENT_TYPES[extension] ?? 'application/octet-stream',
+              });
+              response.end(request.method === 'HEAD' ? undefined : contents);
+              return;
+            }
+          } catch {
+            // Fall through to the API-style 404 response.
+          }
+        }
+      }
+
       sendJson(response, 404, { error: 'API route not found' });
     } catch (error) {
       const statusCode =
@@ -195,7 +262,7 @@ export function createArenaServer({ dataPath = DEFAULT_DATA_PATH } = {}) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT ?? 3000);
   const server = createArenaServer();
-  server.listen(port, '127.0.0.1', () => {
-    console.log(`Ping Pong Arena API listening on http://127.0.0.1:${port}`);
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`Ping Pong Arena listening on port ${port}`);
   });
 }

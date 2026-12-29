@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -7,7 +13,8 @@ import { createArenaServer } from './server.mjs';
 
 const directory = mkdtempSync(join(tmpdir(), 'ping-pong-arena-'));
 const dataPath = join(directory, 'arena.json');
-const server = createArenaServer({ dataPath });
+const frontendPath = join(directory, 'dist');
+const server = createArenaServer({ dataPath, frontendPath });
 let baseUrl;
 
 before(async () => {
@@ -28,6 +35,8 @@ before(async () => {
       matches: [],
     }),
   );
+  mkdirSync(frontendPath);
+  writeFileSync(join(frontendPath, 'index.html'), '<main>Ping Pong Arena</main>');
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -89,4 +98,10 @@ test('rejects invalid match outcomes without changing persisted stats', async ()
   const store = JSON.parse(readFileSync(dataPath, 'utf8'));
   assert.equal(store.profile.matches, 1);
   assert.equal(store.matches.length, 1);
+});
+
+test('serves the built frontend for an Angular route', async () => {
+  const response = await fetch(`${baseUrl}/profile`);
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), '<main>Ping Pong Arena</main>');
 });
