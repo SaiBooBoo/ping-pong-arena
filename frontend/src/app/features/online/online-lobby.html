@@ -1,0 +1,70 @@
+<main class="online-page">
+  <header class="online-header">
+    <a class="brand" routerLink="/">← BACK TO ARENA</a>
+    <span class="connection"><i [class.connected]="isConnected"></i>{{ connectionStatus }}</span>
+  </header>
+
+  <section class="lobby-card">
+    <span class="eyebrow">/// ONLINE MULTIPLAYER</span>
+    <h1>CHALLENGE<br /><strong>A FRIEND</strong></h1>
+    <p class="intro">CREATE A ROOM AND SHARE ITS CODE, OR JOIN A FRIEND'S ROOM.</p>
+
+    <label class="field-label" for="player-name">YOUR PLAYER NAME</label>
+    <input
+      id="player-name"
+      name="playerName"
+      type="text"
+      maxlength="20"
+      autocomplete="nickname"
+      placeholder="PLAYER"
+      [(ngModel)]="playerName"
+      [disabled]="isConnected" />
+
+    @if (!isConnected) {
+      <div class="room-actions">
+        <button type="button" class="action create" (click)="createRoom()" [disabled]="isConnecting">
+          {{ isConnecting ? 'CONNECTING…' : 'CREATE ROOM' }}
+        </button>
+        <div class="join-row">
+          <input
+            name="roomCode"
+            type="text"
+            maxlength="12"
+            autocomplete="off"
+            aria-label="Room code"
+            placeholder="ROOM CODE"
+            [(ngModel)]="roomCode" />
+          <button type="button" class="action join" (click)="joinRoom()" [disabled]="isConnecting">
+            JOIN
+          </button>
+        </div>
+      </div>
+    } @else {
+      <section class="room-status" aria-live="polite">
+        @if (createdRoomCode) {
+          <span class="field-label">SHARE THIS ROOM CODE</span>
+          <strong class="room-code">{{ createdRoomCode }}</strong>
+        }
+        <div class="players">
+          <span class="player-chip">{{ playerName || 'PLAYER' }} <b>YOU</b></span>
+          <span class="versus">VS</span>
+          <span class="player-chip" [class.arrived]="isRoomReady">
+            {{ opponentName }}
+            <b>{{ isRoomReady ? 'READY' : '...' }}</b>
+          </span>
+        </div>
+        @if (isRoomReady) {
+          <button type="button" class="action create" (click)="startMatch()">START MATCH</button>
+        } @else {
+          <p class="waiting">WAITING FOR YOUR OPPONENT TO JOIN…</p>
+        }
+        <button type="button" class="disconnect" (click)="disconnect()">LEAVE ROOM</button>
+      </section>
+    }
+
+    @if (errorMessage) {
+      <p class="error" role="alert">{{ errorMessage }}</p>
+    }
+    <p class="server-note">SERVER · {{ locationProtocolLabel }}://{{ locationHost }}/WS</p>
+  </section>
+</main>

@@ -10,7 +10,11 @@
 
     <span class="status">
       <span class="status-dot"></span>
-      {{ isLocalMultiplayer ? 'LOCAL MULTIPLAYER · 2P' : 'CPU · ' + difficultyLabel }}
+      @if (isOnlineMultiplayer) {
+        ONLINE · ROOM {{ roomCode }}
+      } @else {
+        {{ isLocalMultiplayer ? 'LOCAL MULTIPLAYER · 2P' : 'CPU · ' + difficultyLabel }}
+      }
     </span>
   </header>
 
@@ -107,8 +111,13 @@
         @if (status === 'READY') {
           <div class="overlay-content">
             <span class="overlay-icon">◆</span>
-            <h2>PRESS ENTER</h2>
-            <p>Press Enter to start playing.</p>
+            @if (isOnlineMultiplayer) {
+              <h2>WAITING FOR SERVER</h2>
+              <p>Connecting to the live match…</p>
+            } @else {
+              <h2>PRESS ENTER</h2>
+              <p>Press Enter to start playing.</p>
+            }
           </div>
         }
 
@@ -138,6 +147,8 @@
             <p>
               @if (isLocalMultiplayer) {
                 {{ winner === 'player' ? 'PLAYER 2 ran out of health.' : 'PLAYER 1 ran out of health.' }}
+              } @else if (isOnlineMultiplayer) {
+                {{ winner === 'player' ? 'Your opponent ran out of health.' : 'You ran out of health.' }}
               } @else {
                 {{ winner === 'player'
                   ? 'Your opponent ran out of health.'
@@ -145,7 +156,9 @@
                 }}
               }
             </p>
-            <p>Press R or Enter to play again.</p>
+            @if (!isOnlineMultiplayer) {
+              <p>Press R or Enter to play again.</p>
+            }
 
             <div class="final-health">
               <div>
@@ -175,7 +188,7 @@
   }
 
   <p class="instructions">
-    {{ isLocalMultiplayer ? 'PLAYER 2: ← / →' : 'CPU: AI CONTROLLED' }}
+    {{ isLocalMultiplayer ? 'PLAYER 2: ← / →' : isOnlineMultiplayer ? 'OPPONENT: ONLINE' : 'CPU: AI CONTROLLED' }}
     <span>•</span>
     {{ isLocalMultiplayer ? 'PLAYER 1: MOVE MOUSE' : 'YOU: MOVE MOUSE' }}
     <span>•</span>
@@ -183,10 +196,14 @@
   </p>
 
   <p class="keyboard-hints">
-    <kbd>ENTER</kbd>
-    {{ status === 'PLAYING' ? 'PAUSE' : status === 'FINISHED' ? 'PLAY AGAIN' : 'START / RESUME' }}
-    <span>•</span>
-    <kbd>R</kbd> RESTART
+    @if (isOnlineMultiplayer) {
+      LIVE MATCH · SERVER-SYNCHRONIZED
+    } @else {
+      <kbd>ENTER</kbd>
+      {{ status === 'PLAYING' ? 'PAUSE' : status === 'FINISHED' ? 'PLAY AGAIN' : 'START / RESUME' }}
+      <span>•</span>
+      <kbd>R</kbd> RESTART
+    }
   </p>
 
 </div>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GameEngine } from './game-engine';
+import { GameEngine, NetworkGameState } from './game-engine';
 
 describe('GameEngine', () => {
   let canvas: HTMLCanvasElement;
@@ -105,6 +105,32 @@ describe('GameEngine', () => {
 
     engine.movePlayerPaddle(600);
     expect(engine['player'].x).toBe(410);
+  });
+
+  it('applies an authoritative multiplayer snapshot to the local game view', () => {
+    const state: NetworkGameState = {
+      playerPaddleX: 120,
+      opponentPaddleX: 240,
+      balls: [{ x: 200, y: 300, radius: 8 }],
+      playerHealth: 80,
+      opponentHealth: 60,
+      playerPowerCharge: 1,
+      opponentPowerCharge: 2,
+      playerNextPower: 'TURBO',
+      opponentNextPower: 'SMASH',
+      playerPaddleExtended: true,
+      opponentPaddleExtended: false,
+    };
+
+    engine.applyNetworkState(state);
+
+    expect(engine.playerHealth).toBe(80);
+    expect(engine.opponentHealth).toBe(60);
+    expect(engine.playerPaddleX).toBe(120);
+    expect(engine['opponent'].x).toBe(240);
+    expect(engine['player'].width).toBe(140);
+    expect(engine['ball'].x).toBe(200);
+    expect(engine.playerNextPower).toBe('TURBO');
   });
 
   it('does not move the player paddle from A or D keys', () => {

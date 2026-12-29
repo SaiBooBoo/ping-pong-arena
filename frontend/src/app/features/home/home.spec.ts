@@ -77,8 +77,8 @@ describe('Home', () => {
     expect(options[0].textContent).toContain('LOCAL');
     expect(options[0].getAttribute('href')).toContain('mode=local');
     expect(options[1].textContent).toContain('ONLINE');
-    expect(options[1].textContent).toContain('COMING SOON');
-    expect(options[1].disabled).toBe(true);
+    expect(options[1].textContent).toContain('CREATE OR JOIN A ROOM');
+    expect(options[1].getAttribute('href')).toBe('/online');
 
     fixture.nativeElement.querySelector('.single-player').click();
     fixture.detectChanges();

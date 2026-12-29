@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { Subject } from 'rxjs';
 import { afterEach, vi } from 'vitest';
 import { ArenaApi } from '../../arena-api';
+import { OnlineMatch, OnlineMessage } from '../../online-match';
 import { Game } from './game';
 
 describe('Game', () => {
@@ -10,6 +12,9 @@ describe('Game', () => {
   let fixture: ComponentFixture<Game>;
   let routeMode: string | null;
   let routeDifficulty: string | null;
+  let onlineMessages: Subject<OnlineMessage>;
+  const sendInput = vi.fn();
+  const disconnectOnline = vi.fn();
   const fillRect = vi.fn();
   const getState = vi.fn(() => of({ profile: { name: 'PLAYER 1' } }));
   const recordMatch = vi.fn(() => of({}));
@@ -33,6 +38,9 @@ describe('Game', () => {
     recordMatch.mockClear();
     routeMode = null;
     routeDifficulty = null;
+    onlineMessages = new Subject<OnlineMessage>();
+    sendInput.mockClear();
+    disconnectOnline.mockClear();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
       canvasContext,
     );
@@ -61,6 +69,16 @@ describe('Game', () => {
           useValue: {
             getState,
             recordMatch,
+          },
+        },
+        {
+          provide: OnlineMatch,
+          useValue: {
+            messages: onlineMessages,
+            latestGameState: null,
+            playerName: 'PIXEL ACE',
+            sendInput,
+            disconnect: disconnectOnline,
           },
         },
       ],
@@ -193,5 +211,51 @@ describe('Game', () => {
 
     expect(component.status).toBe('FINISHED');
     expect(recordMatch).not.toHaveBeenCalled();
+  });
+
+  it('renders server snapshots and sends online paddle input without local pausing', async () => {
+    routeMode = 'online';
+    fixture.destroy();
+    getState.mockClear();
+    fixture = TestBed.createComponent(Game);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+
+    expect(component.isOnlineMultiplayer).toBe(true);
+    expect(component.playerName).toBe('PIXEL ACE');
+    expect(getState).not.toHaveBeenCalled();
+
+    onlineMessages.next({
+      type: 'game:started',
+      opponentName: 'PLAYER TWO',
+      state: {
+        playerPaddleX: 120,
+        opponentPaddleX: 240,
+        balls: [{ x: 200, y: 300 }],
+        playerHealth: 100,
+        opponentHealth: 100,
+        playerPowerCharge: 0,
+        opponentPowerCharge: 0,
+        playerNextPower: 'TURBO',
+        opponentNextPower: 'SMASH',
+        playerPaddleExtended: false,
+        opponentPaddleExtended: false,
+      },
+    });
+
+    expect(component.status).toBe('PLAYING');
+    expect(component.opponentName).toBe('PLAYER TWO');
+    expect(component['engine'].playerPaddleX).toBe(120);
+
+    component.onKeyDown(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(component.status).toBe('PLAYING');
+
+    const canvas = fixture.nativeElement.querySelector('canvas');
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 10,
+      width: 250,
+    } as DOMRect);
+    component.onBoardPointerMove({ clientX: 135 } as PointerEvent);
+    expect(sendInput).toHaveBeenCalledWith(205);
   });
 });

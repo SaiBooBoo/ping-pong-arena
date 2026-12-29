@@ -4,6 +4,20 @@ export type PowerUp = 'MULTI-BALL' | 'TURBO' | 'SMASH' | 'LONG PADDLE';
 export type OpponentControl = 'ai' | 'local';
 export type GameDifficulty = 'easy' | 'normal' | 'hard';
 
+export interface NetworkGameState {
+  playerPaddleX: number;
+  opponentPaddleX: number;
+  balls: { x: number; y: number; radius?: number }[];
+  playerHealth: number;
+  opponentHealth: number;
+  playerPowerCharge: number;
+  opponentPowerCharge: number;
+  playerNextPower: PowerUp;
+  opponentNextPower: PowerUp;
+  playerPaddleExtended: boolean;
+  opponentPaddleExtended: boolean;
+}
+
 type Ball = {
   x: number;
   y: number;
@@ -112,6 +126,10 @@ export class GameEngine {
     return this.opponentPaddleExtensionFrames > 0;
   }
 
+  get playerPaddleX(): number {
+    return this.player.x;
+  }
+
   keyDown(key: string): void {
     this.keys[key.toLowerCase()] = true;
   }
@@ -137,6 +155,49 @@ export class GameEngine {
         pointerX - this.player.width / 2,
       ),
     );
+  }
+
+  applyNetworkState(state: NetworkGameState): void {
+    this.playerHealth = state.playerHealth;
+    this.opponentHealth = state.opponentHealth;
+    this.playerPowerCharge = state.playerPowerCharge;
+    this.opponentPowerCharge = state.opponentPowerCharge;
+    this.playerPower = state.playerNextPower;
+    this.opponentPower = state.opponentNextPower;
+    this.playerPaddleExtensionFrames = state.playerPaddleExtended ? 1 : 0;
+    this.opponentPaddleExtensionFrames = state.opponentPaddleExtended ? 1 : 0;
+    this.player.width = state.playerPaddleExtended
+      ? EXTENDED_PADDLE_WIDTH
+      : BASE_PADDLE_WIDTH;
+    this.opponent.width = state.opponentPaddleExtended
+      ? EXTENDED_PADDLE_WIDTH
+      : BASE_PADDLE_WIDTH;
+    this.player.x = Math.max(
+      0,
+      Math.min(this.canvas.width - this.player.width, state.playerPaddleX),
+    );
+    this.opponent.x = Math.max(
+      0,
+      Math.min(this.canvas.width - this.opponent.width, state.opponentPaddleX),
+    );
+
+    const networkBalls = state.balls.map((ball) => ({
+      x: ball.x,
+      y: ball.y,
+      radius: ball.radius ?? 9,
+      velocityX: 0,
+      velocityY: 0,
+    }));
+    this.ball = networkBalls.shift() ?? {
+      x: this.canvas.width / 2,
+      y: this.canvas.height / 2,
+      radius: 9,
+      velocityX: 0,
+      velocityY: 0,
+    };
+    this.extraBalls = networkBalls;
+    this.ballTrail = [];
+    this.render();
   }
 
   unlockAudio(): void {

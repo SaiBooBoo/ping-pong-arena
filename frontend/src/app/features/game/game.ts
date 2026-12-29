@@ -12,10 +12,14 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   GameDifficulty,
   GameEngine,
+  NetworkGameState,
   OpponentControl,
   PlayerSide,
+  PowerUp,
 } from './engine/game-engine';
 import { ArenaApi, apiErrorMessage } from '../../arena-api';
+import { OnlineMatch, OnlineMessage } from '../../online-match';
+import { Subscription } from 'rxjs';
 
 const DIFFICULTY_LABELS: Record<GameDifficulty, string> = {
   easy: 'WALK IN THE PARK',
@@ -61,6 +65,8 @@ export class Game implements OnInit, AfterViewInit, OnDestroy {
   playerColor = '#4df3a8';
   opponentName = 'CPU BOT';
   isLocalMultiplayer = false;
+  isOnlineMultiplayer = false;
+  roomCode = '';
   difficulty: GameDifficulty = 'normal';
   difficultyLabel = DIFFICULTY_LABELS.normal;
   recordError = '';
@@ -69,27 +75,41 @@ export class Game implements OnInit, AfterViewInit, OnDestroy {
   winner: PlayerSide | null = null;
 
   private matchRecorded = false;
+  private onlineSubscription?: Subscription;
 
   constructor(
     private readonly api: ArenaApi,
     private readonly route: ActivatedRoute,
+    private readonly online: OnlineMatch,
   ) {}
 
   ngOnInit(): void {
     this.isLocalMultiplayer =
       this.route.snapshot.queryParamMap.get('mode') === 'local';
+    this.isOnlineMultiplayer =
+      this.route.snapshot.queryParamMap.get('mode') === 'online';
+    this.roomCode = this.route.snapshot.queryParamMap.get('roomCode') ?? '';
     this.opponentName = this.isLocalMultiplayer ? 'PLAYER 2' : 'CPU BOT';
+    if (this.isOnlineMultiplayer) {
+      this.playerName = this.online.playerName;
+      this.opponentName = 'OPPONENT';
+      this.onlineSubscription = this.online.messages.subscribe((message) =>
+        this.handleOnlineMessage(message),
+      );
+      return;
+    }
+
+    if (this.isLocalMultiplayer) {
+      this.playerName = 'PLAYER 1';
+      return;
+    }
+
     const requestedDifficulty =
       this.route.snapshot.queryParamMap.get('difficulty');
     this.difficulty = isGameDifficulty(requestedDifficulty)
       ? requestedDifficulty
       : 'normal';
     this.difficultyLabel = DIFFICULTY_LABELS[this.difficulty];
-
-    if (this.isLocalMultiplayer) {
-      this.playerName = 'PLAYER 1';
-      return;
-    }
 
     this.api.getState().subscribe({
       next: (state) => {
@@ -113,6 +133,9 @@ export class Game implements OnInit, AfterViewInit, OnDestroy {
 
     this.engine.render();
     this.syncGameState();
+    if (this.isOnlineMultiplayer && this.online.latestGameState) {
+      this.handleOnlineMessage(this.online.latestGameState);
+    }
   }
 
   get isRunning(): boolean {
@@ -145,7 +168,7 @@ export class Game implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    const pointWinner = this.engine.update();
+    const pointWinner = this.isOnlineMultiplayer ? null : this.engine.update();
 
     this.syncGameState();
     this.engine.render();
@@ -200,6 +223,9 @@ export class Game implements OnInit, AfterViewInit, OnDestroy {
     this.engine.movePlayerPaddle(
       ((event.clientX - bounds.left) / bounds.width) * canvas.width,
     );
+    if (this.isOnlineMultiplayer && this.status === 'PLAYING') {
+      this.online.sendInput(this.engine.playerPaddleX);
+    }
   }
 
   private saveMatch(winner: PlayerSide): void {
@@ -227,6 +253,10 @@ export class Game implements OnInit, AfterViewInit, OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
+    if (this.isOnlineMultiplayer) {
+      return;
+    }
+
     if (event.key === 'Enter' && !event.repeat) {
       event.preventDefault();
       if (this.status === 'READY' || this.status === 'PAUSED') {
@@ -261,7 +291,7 @@ export class Game implements OnInit, AfterViewInit, OnDestroy {
   onWindowBlur(): void {
     this.engine?.clearKeys();
 
-    if (this.status === 'PLAYING') {
+    if (this.status === 'PLAYING' && !this.isOnlineMultiplayer) {
       this.pauseGame();
     }
   }
@@ -272,5 +302,93 @@ export class Game implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopAnimation();
+    this.onlineSubscription?.unsubscribe();
+    if (this.isOnlineMultiplayer) {
+      this.online.disconnect();
+    }
+  }
+
+  private handleOnlineMessage(message: OnlineMessage): void {
+    if (!this.engine) {
+      return;
+    }
+
+    if (
+      message.type === 'game:started' ||
+      message.type === 'game:state' ||
+      message.type === 'game:finished'
+    ) {
+      const state = this.networkState(message['state']);
+      if (state) {
+        this.engine.applyNetworkState(state);
+        this.syncGameState();
+      }
+
+      if (message.type === 'game:started') {
+        if (typeof message['opponentName'] === 'string') {
+          this.opponentName = message['opponentName'];
+        }
+        this.startPlaying();
+      } else if (message.type === 'game:finished') {
+        this.stopAnimation();
+        this.winner =
+          message['winner'] === 'player' ||
+          message['winner'] === 'opponent'
+            ? message['winner']
+            : null;
+        this.status = 'FINISHED';
+      }
+    } else if (message.type === 'connection:closed') {
+      this.stopAnimation();
+      this.status = 'PAUSED';
+      this.recordError = 'Connection to the multiplayer server was lost.';
+    }
+  }
+
+  private networkState(value: unknown): NetworkGameState | null {
+    if (typeof value !== 'object' || value === null) {
+      return null;
+    }
+
+    const state = value as Partial<NetworkGameState>;
+    const numericValues = [
+      state.playerPaddleX,
+      state.opponentPaddleX,
+      state.playerHealth,
+      state.opponentHealth,
+      state.playerPowerCharge,
+      state.opponentPowerCharge,
+    ];
+    const validPowers: PowerUp[] = [
+      'MULTI-BALL',
+      'TURBO',
+      'SMASH',
+      'LONG PADDLE',
+    ];
+    if (
+      !numericValues.every(
+        (number) => typeof number === 'number' && Number.isFinite(number),
+      ) ||
+      !Array.isArray(state.balls) ||
+      !validPowers.includes(state.playerNextPower as PowerUp) ||
+      !validPowers.includes(state.opponentNextPower as PowerUp) ||
+      typeof state.playerPaddleExtended !== 'boolean' ||
+      typeof state.opponentPaddleExtended !== 'boolean' ||
+      !state.balls.every(
+        (ball) =>
+          typeof ball === 'object' &&
+          ball !== null &&
+          typeof ball.x === 'number' &&
+          Number.isFinite(ball.x) &&
+          typeof ball.y === 'number' &&
+          Number.isFinite(ball.y) &&
+          (ball.radius === undefined ||
+            (typeof ball.radius === 'number' && Number.isFinite(ball.radius))),
+      )
+    ) {
+      return null;
+    }
+
+    return state as NetworkGameState;
   }
 }
