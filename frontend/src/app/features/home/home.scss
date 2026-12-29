@@ -171,6 +171,8 @@
   border: 3px solid #31556b;
 }
 
+.multiplayer-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
 .difficulty-heading {
   grid-column: 1 / -1;
   margin: 0 0 2px;
@@ -190,11 +192,6 @@
   border: 3px solid var(--threat-color);
   font-family: 'Press Start 2P', monospace;
 
-  &:hover, &:focus-visible {
-    box-shadow: 0 0 14px var(--threat-color);
-    outline: none;
-  }
-
   > span:nth-child(2) { display: grid; gap: 8px; text-align: left; }
   strong { color: var(--threat-color); font-size: 7px; line-height: 1.6; }
   small { color: #b6c8c5; font-size: 6px; }
@@ -202,6 +199,8 @@
 
   &.normal { --threat-color: #ffb347; }
   &.hard { --threat-color: #ff5263; }
+  &.online { --threat-color: #66bfff; }
+  &:disabled { background: transparent; cursor: not-allowed; opacity: .7; text-align: left; }
 }
 
 .threat-mark {

@@ -26,13 +26,12 @@ describe('Home', () => {
     expect(component).toBeTruthy();
   });
 
-  it('offers CPU and local multiplayer game modes', () => {
+  it('offers CPU and multiplayer game modes', () => {
     const modeLinks = fixture.nativeElement.querySelectorAll('.mode-button');
 
     expect(modeLinks).toHaveLength(2);
     expect(modeLinks[0].textContent).toContain('SINGLE PLAYER');
     expect(modeLinks[1].textContent).toContain('MULTIPLAYER');
-    expect(modeLinks[1].getAttribute('href')).toContain('mode=local');
   });
 
   it('reveals threat-colored CPU difficulty choices when single player is selected', () => {
@@ -60,5 +59,34 @@ describe('Home', () => {
     expect(difficultyOptions[2].getAttribute('href')).toContain(
       'difficulty=hard',
     );
+  });
+
+  it('reveals local and online multiplayer choices', () => {
+    const multiplayerButton = fixture.nativeElement.querySelector(
+      '.multiplayer',
+    ) as HTMLButtonElement;
+
+    multiplayerButton.click();
+    fixture.detectChanges();
+
+    const options = fixture.nativeElement.querySelectorAll(
+      '.multiplayer-options .difficulty-option',
+    );
+    expect(multiplayerButton.getAttribute('aria-expanded')).toBe('true');
+    expect(options).toHaveLength(2);
+    expect(options[0].textContent).toContain('LOCAL');
+    expect(options[0].getAttribute('href')).toContain('mode=local');
+    expect(options[1].textContent).toContain('ONLINE');
+    expect(options[1].textContent).toContain('COMING SOON');
+    expect(options[1].disabled).toBe(true);
+
+    fixture.nativeElement.querySelector('.single-player').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.multiplayer-options')).toBeNull();
+    expect(
+      fixture.nativeElement
+        .querySelector('.single-player')
+        .getAttribute('aria-expanded'),
+    ).toBe('true');
   });
 });

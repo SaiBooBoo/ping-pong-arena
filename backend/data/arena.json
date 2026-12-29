@@ -3,12 +3,26 @@
     "id": "local-player",
     "name": "Player One",
     "avatarColor": "#ff6bca",
-    "rating": 1200,
-    "totalScore": 0,
-    "bestScore": 0,
-    "matches": 0,
-    "wins": 0,
+    "rating": 1225,
+    "totalScore": 100,
+    "bestScore": 100,
+    "matches": 1,
+    "wins": 1,
     "losses": 0
   },
-  "matches": []
+  "matches": [
+    {
+      "id": "5a259c34-7f78-41ca-8001-0c94839f4247",
+      "playedAt": "2026-12-29T06:56:41.963Z",
+      "playerName": "Player One",
+      "opponentName": "CPU BOT",
+      "winner": "player",
+      "playerScore": 100,
+      "opponentScore": 60,
+      "playerHealth": 40,
+      "opponentHealth": 0,
+      "ratingDelta": 25,
+      "ratingAfter": 1225
+    }
+  ]
 }

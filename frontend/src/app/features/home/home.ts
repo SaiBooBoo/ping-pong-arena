@@ -13,11 +13,18 @@ export class Home implements OnInit {
   state?: ArenaState;
   loadError = '';
   difficultyOptionsOpen = false;
+  multiplayerOptionsOpen = false;
 
   constructor(private readonly api: ArenaApi) {}
 
   toggleDifficultyOptions(): void {
     this.difficultyOptionsOpen = !this.difficultyOptionsOpen;
+    this.multiplayerOptionsOpen = false;
+  }
+
+  toggleMultiplayerOptions(): void {
+    this.multiplayerOptionsOpen = !this.multiplayerOptionsOpen;
+    this.difficultyOptionsOpen = false;
   }
 
   ngOnInit(): void {

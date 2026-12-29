@@ -40,11 +40,16 @@
           <span><strong>SINGLE PLAYER</strong><small>VS COMPUTER</small></span>
           <b aria-hidden="true">›</b>
         </button>
-        <a class="mode-button multiplayer" routerLink="/game" [queryParams]="{ mode: 'local' }">
+        <button
+          class="mode-button multiplayer"
+          type="button"
+          (click)="toggleMultiplayerOptions()"
+          [attr.aria-expanded]="multiplayerOptionsOpen"
+          aria-controls="multiplayer-options">
           <span class="mode-icon" aria-hidden="true">2P</span>
-          <span><strong>MULTIPLAYER</strong><small>LOCAL · SAME KEYBOARD</small></span>
+          <span><strong>MULTIPLAYER</strong><small>LOCAL OR ONLINE</small></span>
           <b aria-hidden="true">›</b>
-        </a>
+        </button>
         @if (difficultyOptionsOpen) {
           <div class="difficulty-options" id="difficulty-options" role="group" aria-label="Choose CPU difficulty">
             <p class="difficulty-heading">CHOOSE YOUR THREAT LEVEL</p>
@@ -63,6 +68,21 @@
               <span><strong>ABSOLUTELY COOKED</strong><small>HARD · EXTREME THREAT</small></span>
               <b aria-hidden="true">›</b>
             </a>
+          </div>
+        }
+        @if (multiplayerOptionsOpen) {
+          <div class="difficulty-options multiplayer-options" id="multiplayer-options" role="group" aria-label="Choose multiplayer type">
+            <p class="difficulty-heading">HOW DO YOU WANT TO PLAY?</p>
+            <a class="difficulty-option easy" routerLink="/game" [queryParams]="{ mode: 'local' }">
+              <span class="threat-mark" aria-hidden="true">2P</span>
+              <span><strong>LOCAL</strong><small>SAME KEYBOARD</small></span>
+              <b aria-hidden="true">›</b>
+            </a>
+            <button class="difficulty-option online" type="button" disabled>
+              <span class="threat-mark" aria-hidden="true">NET</span>
+              <span><strong>ONLINE</strong><small>COMING SOON</small></span>
+              <b aria-hidden="true">×</b>
+            </button>
           </div>
         }
       </div>
