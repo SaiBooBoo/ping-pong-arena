@@ -1,1 +1,44 @@
-<p>profile works!</p>
+<main class="arcade-page">
+  <a class="back-link" href="/">‹ ARENA</a>
+  <p class="eyebrow">PLAYER CARD / CUSTOMIZE</p>
+  @if (loadError) {
+    <p class="data-error" role="alert">{{ loadError }}</p>
+  } @else if (state; as arena) {
+    <h1>{{ arena.profile.name }}</h1>
+    <div class="player-card">
+      <div class="avatar" [style.border-color]="avatarColor">
+        <span [style.background-color]="avatarColor"></span>
+      </div>
+      <form class="profile-form" (ngSubmit)="saveProfile()">
+        <label for="player-name">PLAYER NAME</label>
+        <input
+          id="player-name"
+          name="name"
+          type="text"
+          [(ngModel)]="name"
+          minlength="2"
+          maxlength="20"
+          required
+          autocomplete="nickname">
+        <label for="avatar-color">AVATAR COLOR</label>
+        <div class="color-picker">
+          <input id="avatar-color" name="avatarColor" type="color" [(ngModel)]="avatarColor">
+          <span>{{ avatarColor }}</span>
+        </div>
+        <button class="save-button" type="submit" [disabled]="saving">
+          {{ saving ? 'SAVING...' : 'SAVE PLAYER CARD' }}
+        </button>
+        @if (saveMessage) { <p class="save-message" role="status">{{ saveMessage }}</p> }
+        @if (saveError) { <p class="data-error" role="alert">{{ saveError }}</p> }
+      </form>
+      <dl class="profile-stats">
+        <div><dt>LOCAL RANK</dt><dd>#{{ arena.rank }} / {{ arena.totalPlayers }}</dd></div>
+        <div><dt>LEAGUE</dt><dd>{{ arena.profile.rankName }}</dd></div>
+        <div><dt>RATING</dt><dd>{{ arena.profile.rating }}</dd></div>
+        <div><dt>TOTAL SCORE</dt><dd>{{ arena.profile.totalScore }}</dd></div>
+        <div><dt>BEST SCORE</dt><dd>{{ arena.profile.bestScore }}</dd></div>
+        <div><dt>RECORD</dt><dd>{{ arena.profile.wins }}W - {{ arena.profile.losses }}L</dd></div>
+      </dl>
+    </div>
+  }
+</main>

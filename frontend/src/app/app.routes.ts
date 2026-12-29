@@ -21,8 +21,4 @@ export const routes: Routes = [
     path: '**',
     redirectTo: '',
   },
-  {
-    path: '',
-    loadComponent: () => import('./features/home/home').then((m) => m.Home),
-  },
 ];

@@ -1,1 +1,53 @@
-<p>leaderboard works!</p>
+<main class="arcade-page">
+  <a class="back-link" href="/">‹ ARENA</a>
+  <p class="eyebrow">HIGH SCORES</p>
+  <h1>RANKING</h1>
+  @if (loadError) {
+    <p class="data-error" role="alert">{{ loadError }}</p>
+  } @else if (state; as arena) {
+    @if (arena.leaderboard.length === 0) {
+      <div class="empty-rank" role="status">
+        <span>NO DATA TO SHOW</span>
+        <p>There are no ranked players yet.</p>
+        <p>{{ arena.profile.name }} · CURRENT SCORE: <strong>{{ arena.profile.totalScore }}</strong></p>
+      </div>
+    } @else {
+      <section class="ranking-board">
+        <div class="ranking-header">
+          <span>RANK / PLAYER</span><span>RATING</span><span>SCORE</span>
+        </div>
+        @for (entry of arena.leaderboard; track entry.id; let index = $index) {
+          <article class="ranking-row">
+            <strong class="rank-number">#{{ index + 1 }}</strong>
+            <span class="rank-avatar" [style.background-color]="entry.avatarColor"></span>
+            <div class="rank-player">
+              <b>{{ entry.name }}</b>
+              <small>{{ entry.rankName }} · {{ entry.wins }}W / {{ entry.losses }}L</small>
+            </div>
+            <strong class="rating">{{ entry.rating }}</strong>
+            <strong class="score">{{ entry.totalScore }}</strong>
+          </article>
+        }
+      </section>
+      <p class="rank-note">LOCAL RANK · {{ arena.totalPlayers }} PLAYER PROFILE{{ arena.totalPlayers === 1 ? '' : 'S' }}</p>
+    }
+
+    <h2 class="history-heading">RECENT MATCHES</h2>
+    @if (arena.matches.length === 0) {
+      <div class="empty-rank">
+        <span>NO MATCHES YET</span>
+        <p>Finish a match to add your first score to the board.</p>
+      </div>
+    } @else {
+      <section class="match-list">
+        @for (match of arena.matches; track match.id) {
+          <article class="match-row">
+            <span>{{ match.winner === 'player' ? 'WIN' : 'LOSS' }}</span>
+            <b>{{ match.playerName }} <i>{{ match.playerScore }} : {{ match.opponentScore }}</i> {{ match.opponentName }}</b>
+            <small>{{ match.ratingDelta > 0 ? '+' : '' }}{{ match.ratingDelta }} ELO · {{ match.playedAt | date:'short' }}</small>
+          </article>
+        }
+      </section>
+    }
+  }
+</main>

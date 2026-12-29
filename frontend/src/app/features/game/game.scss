@@ -1,13 +1,11 @@
-
 .game-container {
   min-height: 100vh;
-  padding: 25px 20px 40px;
-  background: var(--color-background);
+  padding: 22px 20px 36px;
   text-align: center;
 }
 
 .game-header {
-  max-width: 1000px;
+  max-width: 900px;
   margin: auto;
   display: flex;
   justify-content: space-between;
@@ -16,279 +14,259 @@
   a {
     color: var(--color-primary);
     text-decoration: none;
-    font-size: 14px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
   }
 
   h1 {
-    font-size: 18px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 13px;
   }
 }
 
 .status {
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: #22c55e;
-  font-size: 11px;
+  gap: 8px;
+  color: var(--color-primary);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
 }
 
 .status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #22c55e;
+  width: 8px;
+  height: 8px;
+  background: var(--color-primary);
+  box-shadow: 0 0 10px var(--color-primary);
 }
 
 .scoreboard {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 55px;
-  margin: 25px 0;
+  gap: 24px;
+  margin: 18px 0 10px;
 }
 
 .player {
+  width: min(34vw, 150px);
+  min-width: 120px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
 
-  span,
-  small {
-    color: var(--color-text-muted);
+  span, small {
+    color: #8da8a8;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 6px;
+    white-space: nowrap;
   }
 
   strong {
-    font-size: 38px;
+    color: var(--color-text);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 30px;
   }
 }
 
-.versus {
-  color: var(--color-text-muted);
-  font-size: 13px;
-}
-
-.game-board {
-  position: relative;
-  width: min(100%, 500px);
-  margin: 0 auto;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+.health-track,
+.power-track {
+  display: block;
+  width: 100%;
+  height: 8px;
   overflow: hidden;
-  background: var(--color-surface);
-  line-height: 0;
-
-  canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-}
-
-.player-label {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  color: rgba(255, 255, 255, 0.35);
-  font-size: 10px;
-  letter-spacing: 2px;
-  font-weight: 700;
-  line-height: normal;
-  pointer-events: none;
-
-  &.top {
-    top: 65px;
-  }
-
-  &.bottom {
-    bottom: 65px;
-  }
-}
-
-.game-controls {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 25px;
-}
-
-.control-button {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 9px;
-  min-width: 130px;
-  padding: 13px 22px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 800;
-  transition: all 0.2s;
-
-  svg {
-    width: 17px;
-    height: 17px;
-    fill: currentColor;
-  }
-
-  &:hover {
-    transform: translateY(-2px);
-  }
-}
-
-.primary {
-  background: var(--color-primary);
-  color: #090d18;
-
-  &:hover {
-    box-shadow: 0 0 18px rgba(53, 213, 245, 0.25);
-  }
-}
-
-.secondary {
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-color: var(--color-border);
-
-  svg {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-}
-
-.instructions {
-  margin-top: 20px;
-  color: var(--color-text-muted);
-  font-size: 12px;
+  background: #07111f;
+  border: 1px solid #31556b;
 
   span {
-    margin: 0 8px;
+    display: block;
+    height: 100%;
+    transition: width 180ms ease-out;
+  }
+}
+
+.health-track span {
+  background: linear-gradient(90deg, #ff6bca, #ffdc69, #4df3a8);
+}
+
+.power-meter {
+  width: 100%;
+}
+
+.power-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+
+  span {
     color: var(--color-primary);
   }
 }
 
-@media (max-width: 600px) {
-  .game-header h1 {
-    display: none;
-  }
+.power-track {
+  height: 5px;
 
-  .scoreboard {
-    gap: 30px;
-  }
-
-  .game-container {
-    padding: 20px 12px;
-  }
-
-  .control-button {
-    min-width: 110px;
-    padding: 12px 15px;
+  span {
+    background: var(--color-accent);
   }
 }
 
+.versus {
+  color: var(--color-accent);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 12px;
+  flex: 0 0 auto;
+}
 
 .score-target {
-  color: var(--color-text-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  margin: -10px 0 20px;
+  margin: 0 0 12px;
+  color: #718c8e;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  letter-spacing: 1px;
 }
 
 .game-board {
   position: relative;
   width: min(100%, 400px);
   margin: 0 auto;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border: 5px solid #31556b;
+  box-shadow: 8px 8px 0 #050a12;
   overflow: hidden;
-  background: var(--color-surface);
+  background: #0d1d30;
   line-height: 0;
+  cursor: crosshair;
+  touch-action: none;
 
   canvas {
     display: block;
     width: 100%;
     height: auto;
+    image-rendering: pixelated;
   }
+}
+
+.paddle-power-active {
+  color: var(--color-accent) !important;
+}
+
+.player-label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  color: rgba(244,255,248,.38);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  line-height: normal;
+  pointer-events: none;
+
+  &.top { top: 60px; }
+  &.bottom { bottom: 60px; }
 }
 
 .game-overlay {
   position: absolute;
   inset: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(9, 13, 24, 0.78);
-  backdrop-filter: blur(5px);
+  background: rgba(8,17,31,.45);
   line-height: normal;
 }
 
 .overlay-content {
   width: 90%;
-  text-align: center;
-  animation: appear 0.25s ease;
+  animation: appear .25s steps(3);
 
   h2 {
+    margin: 14px 0 8px;
     color: var(--color-text);
-    font-size: 28px;
-    font-weight: 800;
-    letter-spacing: 2px;
-    margin: 15px 0 8px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 22px;
+    line-height: 1.4;
   }
 
   p {
-    color: var(--color-text-muted);
-    font-size: 13px;
-    line-height: 1.6;
+    color: #9ab3b2;
+    font-size: 18px;
   }
 }
 
-.overlay-icon {
-  font-size: 42px;
-}
+.overlay-icon { font-size: 38px; filter: saturate(.8); }
+.result-content h2 { color: var(--color-primary); }
 
-.final-score {
+.final-health {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 30px;
-  margin-top: 30px;
+  gap: 24px;
+  margin-top: 18px;
 
-  div {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  strong {
-    font-size: 38px;
-  }
-
-  small {
-    color: var(--color-text-muted);
-    font-size: 10px;
-  }
-
-  > span {
-    color: var(--color-text-muted);
-    font-size: 22px;
-  }
+  div { display:flex; flex-direction:column; gap:6px; }
+  strong { font-family:'Press Start 2P'; font-size:28px; }
+  small { color:#8da8a8; font-family:'Press Start 2P'; font-size:7px; }
+  > span { color:var(--color-accent); font-family:'Press Start 2P'; }
 }
 
-.result-content h2 {
+.game-controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.record-message {
+  margin: 15px auto 0;
   color: var(--color-primary);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  line-height: 1.8;
+
+  &.error { max-width: 500px; color: #ffd1ed; border: 2px solid var(--color-secondary); padding: 8px; }
+}
+
+.instructions {
+  margin-top: 17px;
+  color: #718c8e;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+
+  span { color: var(--color-primary); margin: 0 8px; }
+}
+
+.keyboard-hints {
+  margin: 12px 0 0;
+  color: #8da8a8;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+
+  kbd {
+    display: inline-block;
+    padding: 6px 7px;
+    border: 2px solid #31556b;
+    background: #10243a;
+    color: var(--color-primary);
+    font: inherit;
+    box-shadow: 2px 2px 0 #050a12;
+  }
+
+  span { color: var(--color-accent); margin: 0 9px; }
 }
 
 @keyframes appear {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
+}
 
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+@media (max-width: 600px) {
+  .game-header h1 { display:none; }
+  .scoreboard { gap:12px; }
+}
+
+@media (max-width: 380px) {
+  .player { min-width: 105px; }
+  .score-target { font-size: 5px; }
+  .instructions { line-height: 2; }
 }

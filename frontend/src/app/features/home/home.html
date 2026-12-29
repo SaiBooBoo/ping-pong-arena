@@ -2,72 +2,116 @@
 <main class="dashboard">
   <nav class="navbar">
     <a class="brand" routerLink="/">
-      <span class="brand-icon">P</span>
-      PING PONG ARENA
+      <span class="brand-mark" aria-hidden="true">
+        <span class="paddle pixel-paddle"></span>
+        <span class="ball"></span>
+      </span>
+      <span>
+        <small>PIXEL</small>
+        PONG ARENA
+      </span>
     </a>
 
     <div class="nav-links">
-      <a routerLink="/">Home</a>
-      <a routerLink="/leaderboard">Leaderboard</a>
-      <a routerLink="/profile">Profile</a>
+      <a class="active" routerLink="/">PLAY</a>
+      <a routerLink="/leaderboard">RANKS</a>
+      <a routerLink="/profile">PLAYER</a>
     </div>
 
-    <button class="profile-button">Guest Player</button>
+    <button class="profile-button" routerLink="/profile">
+      <span class="status-dot"></span>
+      {{ state?.profile?.name || 'PLAYER' }}
+    </button>
   </nav>
 
   <section class="hero">
     <div class="hero-content">
-      <span class="eyebrow">THE COMPETITION STARTS HERE</span>
-
-      <h1>
-        READY TO<br />
-        <span>DOMINATE?</span>
-      </h1>
-
-      <p>
-        Challenge players, improve your skills,
-        and climb the competitive rankings.
-      </p>
-
-      <button class="play-button" routerLink="/game">
-        PLAY NOW <span>→</span>
-      </button>
+      <span class="eyebrow">/// CHOOSE YOUR MATCH</span>
+      <h1><span>PIXEL</span><br />PONG</h1>
+      <p>GO SOLO AGAINST THE CPU<br />OR CHALLENGE A FRIEND.</p>
+      <div class="mode-select" aria-label="Choose a game mode">
+        <button
+          class="mode-button single-player"
+          type="button"
+          (click)="toggleDifficultyOptions()"
+          [attr.aria-expanded]="difficultyOptionsOpen"
+          aria-controls="difficulty-options">
+          <span class="mode-icon" aria-hidden="true">1P</span>
+          <span><strong>SINGLE PLAYER</strong><small>VS COMPUTER</small></span>
+          <b aria-hidden="true">›</b>
+        </button>
+        <a class="mode-button multiplayer" routerLink="/game" [queryParams]="{ mode: 'local' }">
+          <span class="mode-icon" aria-hidden="true">2P</span>
+          <span><strong>MULTIPLAYER</strong><small>LOCAL · SAME KEYBOARD</small></span>
+          <b aria-hidden="true">›</b>
+        </a>
+        @if (difficultyOptionsOpen) {
+          <div class="difficulty-options" id="difficulty-options" role="group" aria-label="Choose CPU difficulty">
+            <p class="difficulty-heading">CHOOSE YOUR THREAT LEVEL</p>
+            <a class="difficulty-option easy" routerLink="/game" [queryParams]="{ mode: 'cpu', difficulty: 'easy' }">
+              <span class="threat-mark" aria-hidden="true">01</span>
+              <span><strong>WALK IN THE PARK</strong><small>EASY · LOW THREAT</small></span>
+              <b aria-hidden="true">›</b>
+            </a>
+            <a class="difficulty-option normal" routerLink="/game" [queryParams]="{ mode: 'cpu', difficulty: 'normal' }">
+              <span class="threat-mark" aria-hidden="true">02</span>
+              <span><strong>SLIGHTLY FUCKED</strong><small>NORMAL · ELEVATED THREAT</small></span>
+              <b aria-hidden="true">›</b>
+            </a>
+            <a class="difficulty-option hard" routerLink="/game" [queryParams]="{ mode: 'cpu', difficulty: 'hard' }">
+              <span class="threat-mark" aria-hidden="true">03</span>
+              <span><strong>ABSOLUTELY COOKED</strong><small>HARD · EXTREME THREAT</small></span>
+              <b aria-hidden="true">›</b>
+            </a>
+          </div>
+        }
+      </div>
+      <div class="coin-line"><span>SELECT YOUR MODE</span> <i></i></div>
     </div>
 
     <div class="hero-visual">
-      <div class="ball"></div>
-      <div class="paddle paddle-left"></div>
-      <div class="paddle paddle-right"></div>
-      <div class="center-line"></div>
+      <div class="scanlines"></div>
+      <div class="stage-lights" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <img class="table-art" src="/pixel-table.svg" alt="Pixel-style ping pong table" />
+      <div class="court-copy">
+        <span>P1</span>
+        <strong>VS</strong>
+        <span>P2</span>
+      </div>
+      <div class="game-badge">ARCADE CHALLENGE</div>
     </div>
   </section>
 
-  <section class="stats">
-    <article class="stat-card">
-      <span>YOUR RATING</span>
-      <h2>1200</h2>
-      <small>Unranked</small>
-    </article>
+  @if (state; as arena) {
+    <section class="stats">
+      <article class="stat-card cyan">
+        <span>RATING · #{{ arena.rank }}</span>
+        <h2>{{ arena.profile.rating }}</h2>
+        <small>{{ arena.profile.rankName }}</small>
+      </article>
 
-    <article class="stat-card">
-      <span>MATCHES PLAYED</span>
-      <h2>0</h2>
-      <small>Start your journey</small>
-    </article>
+      <article class="stat-card pink">
+        <span>MATCHES · {{ arena.profile.wins }}W / {{ arena.profile.losses }}L</span>
+        <h2>{{ arena.profile.totalScore }}</h2>
+        <small>TOTAL SCORE · BEST {{ arena.profile.bestScore }}</small>
+      </article>
 
-    <article class="stat-card">
-      <span>WIN RATE</span>
-      <h2>--</h2>
-      <small>No matches yet</small>
-    </article>
-  </section>
+      <article class="stat-card gold">
+        <span>WIN RATE</span>
+        <h2>{{ winRate }}</h2>
+        <small>{{ arena.profile.matches }} MATCHES PLAYED</small>
+      </article>
+    </section>
+  } @else if (loadError) {
+    <p class="data-error" role="alert">{{ loadError }}</p>
+  }
 
   <section class="leaderboard-preview">
-    <div>
-      <span class="eyebrow">THE BEST PLAYERS</span>
-      <h2>TOP PLAYERS</h2>
+    <div class="ranking-title">
+      <span>★</span>
+      <div><small>WORLD CHAMPIONS</small><h2>TOP RANKED</h2></div>
     </div>
 
-    <a routerLink="/leaderboard">View leaderboard →</a>
+    <a routerLink="/leaderboard">VIEW RANKS <b>›</b></a>
   </section>
 </main>

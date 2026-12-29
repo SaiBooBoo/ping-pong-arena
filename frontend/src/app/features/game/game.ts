@@ -4,11 +4,28 @@ import {
   Component,
   ElementRef,
   HostListener,
+  OnInit,
   OnDestroy,
   ViewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { GameEngine, PlayerSide } from './engine/game-engine';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  GameDifficulty,
+  GameEngine,
+  OpponentControl,
+  PlayerSide,
+} from './engine/game-engine';
+import { ArenaApi, apiErrorMessage } from '../../arena-api';
+
+const DIFFICULTY_LABELS: Record<GameDifficulty, string> = {
+  easy: 'WALK IN THE PARK',
+  normal: 'SLIGHTLY FUCKED',
+  hard: 'ABSOLUTELY COOKED',
+};
+
+function isGameDifficulty(value: string | null): value is GameDifficulty {
+  return value === 'easy' || value === 'normal' || value === 'hard';
+}
 
 type GameStatus =
   | 'READY'
@@ -23,70 +40,83 @@ type GameStatus =
   templateUrl: './game.html',
   styleUrl: './game.scss',
 })
-export class Game implements AfterViewInit, OnDestroy {
+export class Game implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('gameCanvas')
   canvasRef!: ElementRef<HTMLCanvasElement>;
 
   private engine!: GameEngine;
   private animationId = 0;
 
-  private nextServeTimer?: ReturnType<typeof setTimeout>;
-
   status: GameStatus = 'READY';
 
-  playerScore = 0;
-  opponentScore = 0;
-
-  readonly winningScore = 3;
+  playerHealth = 100;
+  opponentHealth = 100;
+  playerPowerCharge = 0;
+  opponentPowerCharge = 0;
+  playerNextPower = 'MULTI-BALL';
+  opponentNextPower = 'MULTI-BALL';
+  playerPaddleExtended = false;
+  opponentPaddleExtended = false;
+  playerName = 'PLAYER 1';
+  playerColor = '#4df3a8';
+  opponentName = 'CPU BOT';
+  isLocalMultiplayer = false;
+  difficulty: GameDifficulty = 'normal';
+  difficultyLabel = DIFFICULTY_LABELS.normal;
+  recordError = '';
+  matchSaved = false;
 
   winner: PlayerSide | null = null;
 
+  private matchRecorded = false;
+
+  constructor(
+    private readonly api: ArenaApi,
+    private readonly route: ActivatedRoute,
+  ) {}
+
+  ngOnInit(): void {
+    this.isLocalMultiplayer =
+      this.route.snapshot.queryParamMap.get('mode') === 'local';
+    this.opponentName = this.isLocalMultiplayer ? 'PLAYER 2' : 'CPU BOT';
+    const requestedDifficulty =
+      this.route.snapshot.queryParamMap.get('difficulty');
+    this.difficulty = isGameDifficulty(requestedDifficulty)
+      ? requestedDifficulty
+      : 'normal';
+    this.difficultyLabel = DIFFICULTY_LABELS[this.difficulty];
+
+    if (this.isLocalMultiplayer) {
+      this.playerName = 'PLAYER 1';
+      return;
+    }
+
+    this.api.getState().subscribe({
+      next: (state) => {
+        this.playerName = state.profile.name;
+        this.playerColor = state.profile.avatarColor;
+        this.engine?.setPlayerColor(this.playerColor);
+      },
+      error: (error: unknown) => (this.recordError = apiErrorMessage(error)),
+    });
+  }
+
   ngAfterViewInit(): void {
+    const opponentControl: OpponentControl = this.isLocalMultiplayer
+      ? 'local'
+      : 'ai';
     this.engine = new GameEngine(
-      this.canvasRef.nativeElement
+      this.canvasRef.nativeElement,
+      opponentControl,
+      this.difficulty,
     );
 
     this.engine.render();
+    this.syncGameState();
   }
 
   get isRunning(): boolean {
     return this.status === 'PLAYING';
-  }
-
-  get buttonLabel(): string {
-    switch (this.status) {
-      case 'READY':
-        return 'START';
-
-      case 'PLAYING':
-        return 'PAUSE';
-
-      case 'PAUSED':
-        return 'RESUME';
-
-      case 'FINISHED':
-        return 'PLAY AGAIN';
-    }
-  }
-
-  toggleGame(): void {
-    switch (this.status) {
-      case 'READY':
-        this.startPlaying();
-        break;
-
-      case 'PLAYING':
-        this.pauseGame();
-        break;
-
-      case 'PAUSED':
-        this.resumeGame();
-        break;
-
-      case 'FINISHED':
-        this.restartGame();
-        break;
-    }
   }
 
   restartGame(): void {
@@ -95,7 +125,11 @@ export class Game implements AfterViewInit, OnDestroy {
   }
 
   private startPlaying(): void {
-    this.clearNextServe();
+    if (this.status === 'PLAYING') {
+      return;
+    }
+
+    this.engine.unlockAudio();
     this.status = 'PLAYING';
     this.animationId = requestAnimationFrame(this.loop);
   }
@@ -104,11 +138,6 @@ export class Game implements AfterViewInit, OnDestroy {
     this.status = 'PAUSED';
 
     this.stopAnimation();
-    this.clearNextServe();
-  }
-
-  private resumeGame(): void {
-    this.startPlaying();
   }
 
   private loop = (): void => {
@@ -118,78 +147,109 @@ export class Game implements AfterViewInit, OnDestroy {
 
     const pointWinner = this.engine.update();
 
-    this.syncScores();
+    this.syncGameState();
     this.engine.render();
 
     if (pointWinner) {
-      this.handlePoint(pointWinner);
+      this.stopAnimation();
+      this.winner = pointWinner;
+      this.status = 'FINISHED';
+      if (!this.isLocalMultiplayer) {
+        this.saveMatch(pointWinner);
+      }
       return;
     }
 
     this.animationId = requestAnimationFrame(this.loop);
   };
 
-  private handlePoint(pointWinner: PlayerSide): void {
-    this.stopAnimation();
-
-    // The winner of this point is the match winner
-    // if they reach the required score.
-    if (
-      this.playerScore >= this.winningScore ||
-      this.opponentScore >= this.winningScore
-    ) {
-      this.winner = pointWinner;
-      this.status = 'FINISHED';
-      return;
-    }
-
-    // The player who lost the point serves next.
-    const loser: PlayerSide =
-      pointWinner === 'player' ? 'opponent' : 'player';
-
-    this.engine.serveFrom(loser);
-    this.engine.render();
-
-    this.status = 'READY';
-
-    // Automatically prepare the next point.
-    this.nextServeTimer = setTimeout(() => {
-      this.nextServeTimer = undefined;
-      if (this.status === 'READY') {
-        this.startPlaying();
-      }
-    }, 800);
-  }
-
   resetGame(): void {
     this.stopAnimation();
-    this.clearNextServe();
 
     this.engine.reset();
 
-    this.playerScore = 0;
-    this.opponentScore = 0;
     this.winner = null;
+    this.matchRecorded = false;
+    this.matchSaved = false;
+    this.recordError = '';
 
     this.status = 'READY';
 
+    this.syncGameState();
     this.engine.render();
   }
 
-  private syncScores(): void {
-    this.playerScore = this.engine.playerScore;
-    this.opponentScore = this.engine.opponentScore;
+  private syncGameState(): void {
+    this.playerHealth = this.engine.playerHealth;
+    this.opponentHealth = this.engine.opponentHealth;
+    this.playerPowerCharge = this.engine.playerPowerCharge;
+    this.opponentPowerCharge = this.engine.opponentPowerCharge;
+    this.playerNextPower = this.engine.playerNextPower;
+    this.opponentNextPower = this.engine.opponentNextPower;
+    this.playerPaddleExtended = this.engine.playerPaddleExtended;
+    this.opponentPaddleExtended = this.engine.opponentPaddleExtended;
+  }
+
+  onBoardPointerMove(event: PointerEvent): void {
+    const canvas = this.canvasRef.nativeElement;
+    const bounds = canvas.getBoundingClientRect();
+    if (bounds.width === 0) {
+      return;
+    }
+
+    this.engine.movePlayerPaddle(
+      ((event.clientX - bounds.left) / bounds.width) * canvas.width,
+    );
+  }
+
+  private saveMatch(winner: PlayerSide): void {
+    if (this.matchRecorded) {
+      return;
+    }
+
+    this.matchRecorded = true;
+    this.api.recordMatch({
+      winner,
+      playerScore: 100 - this.opponentHealth,
+      opponentScore: 100 - this.playerHealth,
+      playerHealth: this.playerHealth,
+      opponentHealth: this.opponentHealth,
+    }).subscribe({
+      next: () => {
+        this.matchSaved = true;
+        this.recordError = '';
+      },
+      error: (error: unknown) => {
+        this.recordError = apiErrorMessage(error);
+      },
+    });
   }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    if (event.key === 'Enter' && !event.repeat) {
+      event.preventDefault();
+      if (this.status === 'READY' || this.status === 'PAUSED') {
+        this.startPlaying();
+      } else if (this.status === 'PLAYING') {
+        this.pauseGame();
+      } else if (this.status === 'FINISHED') {
+        this.restartGame();
+      }
+      return;
+    }
+
+    if (event.key.toLowerCase() === 'r' && !event.repeat) {
+      event.preventDefault();
+      this.restartGame();
+      return;
+    }
+
+    if (this.isLocalMultiplayer && event.key.startsWith('Arrow')) {
       event.preventDefault();
     }
 
-    if (this.status === 'PLAYING') {
-      this.engine.keyDown(event.key);
-    }
+    this.engine?.keyDown(event.key);
   }
 
   @HostListener('window:keyup', ['$event'])
@@ -197,19 +257,20 @@ export class Game implements AfterViewInit, OnDestroy {
     this.engine?.keyUp(event.key);
   }
 
+  @HostListener('window:blur')
+  onWindowBlur(): void {
+    this.engine?.clearKeys();
+
+    if (this.status === 'PLAYING') {
+      this.pauseGame();
+    }
+  }
+
   private stopAnimation(): void {
     cancelAnimationFrame(this.animationId);
   }
 
-  private clearNextServe(): void {
-    if (this.nextServeTimer) {
-      clearTimeout(this.nextServeTimer);
-      this.nextServeTimer = undefined;
-    }
-  }
-
   ngOnDestroy(): void {
     this.stopAnimation();
-    this.clearNextServe();
   }
 }

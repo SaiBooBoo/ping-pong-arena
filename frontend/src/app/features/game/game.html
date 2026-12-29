@@ -10,33 +10,87 @@
 
     <span class="status">
       <span class="status-dot"></span>
-      LOCAL MATCH
+      {{ isLocalMultiplayer ? 'LOCAL MULTIPLAYER · 2P' : 'CPU · ' + difficultyLabel }}
     </span>
   </header>
 
   <section class="scoreboard">
     <div class="player">
-      <span>PLAYER 2</span>
-      <strong>{{ opponentScore }}</strong>
-      <small>← / →</small>
+      <span>{{ opponentName }} · HP</span>
+      <strong>{{ opponentHealth }}</strong>
+      <div
+        class="health-track"
+        role="progressbar"
+        [attr.aria-label]="opponentName + ' health'"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="opponentHealth">
+        <span [style.width.%]="opponentHealth"></span>
+      </div>
+      <div class="power-meter">
+        <div class="power-label">
+          <span>{{ opponentNextPower }}</span>
+          <small>{{ opponentPowerCharge }}/3</small>
+        </div>
+        <div
+          class="power-track"
+          role="progressbar"
+          [attr.aria-label]="opponentName + ' power charge'"
+          aria-valuemin="0"
+          aria-valuemax="3"
+          [attr.aria-valuenow]="opponentPowerCharge">
+          <span [style.width.%]="(opponentPowerCharge / 3) * 100"></span>
+        </div>
+      </div>
+      @if (opponentPaddleExtended) {
+        <small class="paddle-power-active">PADDLE BOOST ACTIVE</small>
+      }
+      <small>{{ isLocalMultiplayer ? '← / →' : 'AI CONTROLLED' }}</small>
     </div>
 
     <div class="versus">VS</div>
 
     <div class="player">
-      <span>PLAYER 1</span>
-      <strong>{{ playerScore }}</strong>
-      <small>A / D</small>
+      <span [style.color]="playerColor">{{ playerName }} · HP</span>
+      <strong>{{ playerHealth }}</strong>
+      <div
+        class="health-track"
+        role="progressbar"
+        [attr.aria-label]="playerName + ' health'"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="playerHealth">
+        <span [style.width.%]="playerHealth"></span>
+      </div>
+      <div class="power-meter">
+        <div class="power-label">
+          <span>{{ playerNextPower }}</span>
+          <small>{{ playerPowerCharge }}/3</small>
+        </div>
+        <div
+          class="power-track"
+          role="progressbar"
+          [attr.aria-label]="playerName + ' power charge'"
+          aria-valuemin="0"
+          aria-valuemax="3"
+          [attr.aria-valuenow]="playerPowerCharge">
+          <span [style.width.%]="(playerPowerCharge / 3) * 100"></span>
+        </div>
+      </div>
+      @if (playerPaddleExtended) {
+        <small class="paddle-power-active">PADDLE BOOST ACTIVE</small>
+      }
+      <small>MOVE MOUSE</small>
     </div>
   </section>
 
   <div class="score-target">
-    FIRST TO {{ winningScore }} POINTS
+    MISSED BALLS COST 20 HP · FIRST TO 0 HP LOSES
   </div>
 
-  <section class="game-board">
+  <section class="game-board" (pointermove)="onBoardPointerMove($event)">
 
-    <div class="player-label top">PLAYER 2</div>
+    <div class="player-label top">{{ opponentName }}</div>
 
     <canvas
       #gameCanvas
@@ -44,7 +98,7 @@
       height="600">
     </canvas>
 
-    <div class="player-label bottom">PLAYER 1</div>
+    <div class="player-label bottom" [style.color]="playerColor">{{ playerName }}</div>
 
     <!-- Game state overlay -->
     @if (status !== 'PLAYING') {
@@ -52,9 +106,9 @@
 
         @if (status === 'READY') {
           <div class="overlay-content">
-            <span class="overlay-icon">🏓</span>
-            <h2>READY?</h2>
-            <p>Prepare for the next point.</p>
+            <span class="overlay-icon">◆</span>
+            <h2>PRESS ENTER</h2>
+            <p>Press Enter to start playing.</p>
           </div>
         }
 
@@ -62,7 +116,7 @@
           <div class="overlay-content">
             <span class="overlay-icon">Ⅱ</span>
             <h2>GAME PAUSED</h2>
-            <p>Take your time. Resume when ready.</p>
+            <p>Press Enter to resume.</p>
           </div>
         }
 
@@ -70,31 +124,40 @@
           <div class="overlay-content result-content">
 
             <span class="overlay-icon">
-              {{ winner === 'player' ? '🏆' : '🏓' }}
+              {{ winner === 'player' ? '★' : '×' }}
             </span>
 
             <h2>
-              {{ winner === 'player' ? 'YOU WIN!' : 'YOU LOSE!' }}
+              @if (isLocalMultiplayer) {
+                {{ winner === 'player' ? 'PLAYER 1 WINS!' : 'PLAYER 2 WINS!' }}
+              } @else {
+                {{ winner === 'player' ? 'YOU WIN!' : 'YOU LOSE!' }}
+              }
             </h2>
 
             <p>
-              {{ winner === 'player'
-                ? 'Congratulations! You won the match.'
-                : 'Better luck next time. Keep practicing!'
-              }}
+              @if (isLocalMultiplayer) {
+                {{ winner === 'player' ? 'PLAYER 2 ran out of health.' : 'PLAYER 1 ran out of health.' }}
+              } @else {
+                {{ winner === 'player'
+                  ? 'Your opponent ran out of health.'
+                  : 'You ran out of health. Try again!'
+                }}
+              }
             </p>
+            <p>Press R or Enter to play again.</p>
 
-            <div class="final-score">
+            <div class="final-health">
               <div>
-                <strong>{{ opponentScore }}</strong>
-                <small>PLAYER 2</small>
+                <strong>{{ opponentHealth }}</strong>
+                <small>{{ opponentName }} HP</small>
               </div>
 
-              <span>:</span>
+              <span>VS</span>
 
               <div>
-                <strong>{{ playerScore }}</strong>
-                <small>PLAYER 1</small>
+                <strong>{{ playerHealth }}</strong>
+                <small>{{ playerName }} HP</small>
               </div>
             </div>
 
@@ -105,44 +168,25 @@
     }
   </section>
 
-  <div class="game-controls">
-
-    <button
-      class="control-button primary"
-      (click)="toggleGame()">
-
-      @if (status === 'PLAYING') {
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="6" y="4" width="4" height="16" rx="1"/>
-          <rect x="14" y="4" width="4" height="16" rx="1"/>
-        </svg>
-      } @else {
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M7 4.5L19 12 7 19.5V4.5Z"/>
-        </svg>
-      }
-
-      {{ buttonLabel }}
-    </button>
-
-    <button
-      class="control-button secondary"
-      (click)="restartGame()">
-
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
-        <path d="M3 3v5h5"/>
-      </svg>
-
-      RESTART
-    </button>
-
-  </div>
+  @if (recordError) {
+    <p class="record-message error" role="alert">{{ recordError }}</p>
+  } @else if (matchSaved) {
+    <p class="record-message" role="status">MATCH RESULT SAVED · +{{ winner === 'player' ? 25 : -15 }} RATING</p>
+  }
 
   <p class="instructions">
-    PLAYER 2: LEFT / RIGHT
+    {{ isLocalMultiplayer ? 'PLAYER 2: ← / →' : 'CPU: AI CONTROLLED' }}
     <span>•</span>
-    PLAYER 1: A / D
+    {{ isLocalMultiplayer ? 'PLAYER 1: MOVE MOUSE' : 'YOU: MOVE MOUSE' }}
+    <span>•</span>
+    POWER UP EVERY 3 PADDLE HITS
+  </p>
+
+  <p class="keyboard-hints">
+    <kbd>ENTER</kbd>
+    {{ status === 'PLAYING' ? 'PAUSE' : status === 'FINISHED' ? 'PLAY AGAIN' : 'START / RESUME' }}
+    <span>•</span>
+    <kbd>R</kbd> RESTART
   </p>
 
 </div>
