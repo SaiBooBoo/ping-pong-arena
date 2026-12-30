@@ -30,6 +30,7 @@ export class Profile implements OnInit {
     });
   }
 
+  
   saveProfile(): void {
     this.saving = true;
     this.saveError = '';
